@@ -208,6 +208,34 @@ System/MemoryInfo  {"TotalMemory":31.7,"TotalUsingMemory":13.1,"MemoryUsage":41}
 
 ---
 
+## 6.1 换版本前必读：5.17.51.48 是空壳构建
+
+网上教程最常推荐的两条是"重装"和"换个新版本"。**后者在 5.17.51.48 上会把人坑得更深。**
+
+| | 5.17.51.19 | 5.17.51.48 |
+|---|---|---|
+| `GCUService.exe` | 7,083,256 B | 14,509,616 B |
+| 核心方法体 | 完整 | **被替换为 `throw new Exception("Runtime exception")`** |
+
+体积翻倍、能力归零。`MySystemManager`、`MyFanManager` 等核心类的方法体整段被替换成抛异常，一调用就崩，崩了又被拉起来 —— 表面症状和本文描述的问题一模一样，成因完全不同。
+
+详见 [docs/03-shell-build-48.md](docs/03-shell-build-48.md)。
+
+---
+
+## 6.2 证据与深入文档
+
+结论都附了原始依据，可以自己核对：
+
+| 文档 | 内容 |
+|---|---|
+| [docs/01-repro-wsaeacces.md](docs/01-repro-wsaeacces.md) | WSAEACCES 10013 的双栈测试、启停代理服务的三次对照实验、九项已排除假设 |
+| [docs/02-mqtt-protocol.md](docs/02-mqtt-protocol.md) | clientId 规则、连接时序、完整 topic 清单与周期、实测输出 |
+| [docs/03-shell-build-48.md](docs/03-shell-build-48.md) | 48 版空壳构建的二进制对比与桩方法特征 |
+| [docs/04-il-notes.md](docs/04-il-notes.md) | `#US` 堆 UTF-16 编码原理、三个命中偏移、为什么等长替换安全、相关 IL 片段 |
+
+---
+
 ## 7. 代理侧能不能配法规避
 
 **不能。** 以下全部实测无效：
@@ -250,7 +278,7 @@ System/MemoryInfo  {"TotalMemory":31.7,"TotalUsingMemory":13.1,"MemoryUsage":41}
 - 补丁针对 **5.17.51.19**（`GCUService.exe` = 7,083,256 bytes）验证。其他版本脚本会按实际文件搜索，命中数不符时中止。
 - 控制台**升级/重装会覆盖补丁**，需重新执行。
 - 若日后更换代理软件或升级代理内核，该问题可能自行消失，届时可还原。
-- `5.17.51.48` 版本的 `GCUService.exe`（14,509,616 bytes）是**空壳构建**：`MySystemManager` 等核心类的方法体被替换为 `throw new Exception("Runtime exception")`，仅有的可执行部分是"运行时异常"占位。该版本不可用，请勿以它作为升级目标。
+- `5.17.51.48` 版本的 `GCUService.exe`（14,509,616 bytes）是**空壳构建**，该版本不可用，详见 [6.1](#61-换版本前必读5175148-是空壳构建)。
 
 ---
 
