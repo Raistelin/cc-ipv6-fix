@@ -1,0 +1,6 @@
+*.bak_localhost
+*.bak_utf16
+*.bak_cctest
+*.log
+*.exe
+*.dll
